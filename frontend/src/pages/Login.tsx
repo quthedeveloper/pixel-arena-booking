@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { ApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import AuthLayout from "../components/AuthLayout";
 
 interface LocationState {
   returnTo?: string;
@@ -53,10 +54,11 @@ export default function Login() {
   }
 
   return (
-    <section className="container auth-page">
-      <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Welcome back</h1>
-        <p className="auth-copy">Log in to book stations and manage your sessions.</p>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to book stations and manage your sessions."
+    >
+      <form className="auth-split-form" onSubmit={handleSubmit} noValidate>
 
         {errors.form && (
           <p className="form-alert" role="alert">
@@ -106,12 +108,12 @@ export default function Login() {
         </button>
 
         <p className="auth-switch">
-          New to Pixel Arena?{" "}
+          Don&apos;t have an account?{" "}
           <Link to="/register" state={returnTo ? { returnTo } : undefined}>
-            Create an account
+            Create account
           </Link>
         </p>
       </form>
-    </section>
+    </AuthLayout>
   );
 }

@@ -8,6 +8,9 @@ import type { StationCategory } from "./types";
 export const HERO_IMAGE =
   "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1920&auto=format&fit=crop";
 
+export const AUTH_IMAGE =
+  "https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1200&h=1600&auto=format&fit=crop";
+
 export const FEATURE_IMAGE =
   "https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1600&auto=format&fit=crop";
 

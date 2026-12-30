@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { ApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import AuthLayout from "../components/AuthLayout";
 
 interface LocationState {
   returnTo?: string;
@@ -73,10 +74,11 @@ export default function Register() {
   }
 
   return (
-    <section className="container auth-page">
-      <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Create your account</h1>
-        <p className="auth-copy">Book stations in seconds and keep every session in one place.</p>
+    <AuthLayout
+      title="Create your account"
+      subtitle="Book stations in seconds and keep every session in one place."
+    >
+      <form className="auth-split-form" onSubmit={handleSubmit} noValidate>
 
         {errors.form && (
           <p className="form-alert" role="alert">
@@ -123,6 +125,7 @@ export default function Register() {
           {errors.phone && <small className="field-error">{errors.phone}</small>}
         </label>
 
+        <div className="auth-password-row">
         <label className="field">
           <span>Password</span>
           <span className="password-wrap">
@@ -160,6 +163,8 @@ export default function Register() {
             <small className="field-error">{errors.confirmPassword}</small>
           )}
         </label>
+        </div>
+        <p className="auth-hint">Password must be at least 8 characters.</p>
 
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? <Loader2 className="spin" size={18} aria-hidden /> : null}
@@ -172,7 +177,11 @@ export default function Register() {
             Log in
           </Link>
         </p>
+        <p className="auth-terms">
+          By creating an account, you agree to play fair and show up for your
+          bookings.
+        </p>
       </form>
-    </section>
+    </AuthLayout>
   );
 }
