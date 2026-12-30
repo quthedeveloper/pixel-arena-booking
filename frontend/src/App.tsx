@@ -82,7 +82,12 @@ export default function App() {
             Pixel<span className="text-lime">Arena</span>
           </span>
           <span>Open daily 09:00 – 22:00 · Book by the hour, pay at the desk or Mobile Money.</span>
-          <Link to="/">Stations</Link>
+          <nav className="footer-nav" aria-label="Footer">
+            <Link to="/">Stations</Link>
+            <Link to="/my-bookings">My bookings</Link>
+            <Link to="/login">Login</Link>
+            <Link to="/register">Register</Link>
+          </nav>
         </div>
       </footer>
       <BackToTop />

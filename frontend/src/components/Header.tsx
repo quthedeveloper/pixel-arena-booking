@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Gamepad2, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -8,6 +8,8 @@ export default function Header() {
   const { user, loading, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const overlay = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
 
   async function handleLogout() {
@@ -36,8 +38,8 @@ export default function Header() {
   );
 
   return (
-    <header className="site-header">
-      <div className="container header-inner">
+    <header className={`site-header${overlay ? " header-overlay" : ""}`}>
+      <div className={`${overlay ? "wide" : "container"} header-inner`}>
         <Link to="/" className="wordmark" aria-label="Pixel Arena home">
           <span className="wordmark-icon">
             <Gamepad2 size={20} aria-hidden />

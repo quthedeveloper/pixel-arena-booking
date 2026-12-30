@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Loader2, Minus, Plus, Users } from "lucide-react";
 import { api, ApiError } from "../api";
 import { ErrorState, Spinner } from "../components/Feedback";
@@ -32,6 +32,7 @@ function overlaps(start: Date, end: Date, booked: BookedRange[]): boolean {
 
 export default function BookingPage() {
   const { stationId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const toast = useToast();
@@ -42,12 +43,17 @@ export default function BookingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [selectedDay, setSelectedDay] = useState<Date>(days[0]);
+  const [selectedDay, setSelectedDay] = useState<Date>(
+    () => days.find((day) => toDateKey(day) === searchParams.get("date")) ?? days[0],
+  );
   const [booked, setBooked] = useState<BookedRange[]>([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [startHour, setStartHour] = useState<number | null>(null);
   const [duration, setDuration] = useState(1);
-  const [players, setPlayers] = useState(1);
+  const [players, setPlayers] = useState(() => {
+    const requested = Number(searchParams.get("players"));
+    return Number.isInteger(requested) && requested >= 1 ? Math.min(requested, 8) : 1;
+  });
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pay_at_desk");
   const [submitting, setSubmitting] = useState(false);
@@ -66,6 +72,7 @@ export default function BookingPage() {
         return;
       }
       setStation(found);
+      setPlayers((current) => Math.min(current, found.maxPlayers));
       setAddOnCatalogue(addOns);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load this station.");
