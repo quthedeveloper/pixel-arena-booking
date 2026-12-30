@@ -48,9 +48,11 @@ function NotFound() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+  const isAuthPage = pathname === "/login" || pathname === "/register";
   return (
     <div className="app-shell">
-      <Header />
+      {!isAuthPage && <Header />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -76,6 +78,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      {!isAuthPage && (
       <footer className="site-footer">
         <div className="container footer-inner">
           <span>
@@ -90,6 +93,7 @@ export default function App() {
           </nav>
         </div>
       </footer>
+      )}
       <BackToTop />
     </div>
   );
