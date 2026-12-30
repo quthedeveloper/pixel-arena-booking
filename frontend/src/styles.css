@@ -2281,3 +2281,74 @@ img { max-width: 100%; }
   .mobile-booking-bar .btn { padding-inline: .85rem; }
   .accordion-panel.open { height: 380px; }
 }
+
+/* ===== Mobile burger positioning fix =====
+   Root cause: `.main-nav + .header-actions { margin-left: 0 }` (specificity
+   0,2,0) beat `.header-actions { margin-left: auto }`, so once the main nav
+   hides on mobile nothing pushed the actions right and the burger floated
+   next to the wordmark instead of sitting flush right. */
+@media (max-width: 720px) {
+  .header-inner {
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .header-inner .wordmark {
+    flex: none;
+    min-width: 0;
+  }
+  .site-header .main-nav + .header-actions,
+  .site-header .header-actions {
+    margin-left: auto;
+    flex: none;
+    align-items: center;
+  }
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    flex: none;
+    border-radius: 10px;
+    color: #fff;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .menu-button svg {
+    display: block;
+    flex: none;
+  }
+  /* Burger must stay readable over the hero photo */
+  .header-overlay .menu-button {
+    background: rgba(11, 15, 12, 0.55);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  /* Dropdown: clean full-width panel below the bar, gutter-matched */
+  .mobile-nav {
+    width: 100%;
+    padding: 0.5rem 1rem 0.9rem;
+    gap: 0.15rem;
+  }
+  .mobile-nav a,
+  .mobile-nav-logout {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.6rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .mobile-nav {
+    padding-inline: 0.75rem;
+  }
+}
