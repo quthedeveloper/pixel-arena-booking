@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Loader2, Minus, Plus, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2, Minus, Plus, Users } from "lucide-react";
 import { api, ApiError } from "../api";
 import { ErrorState, Spinner } from "../components/Feedback";
 import LoginPromptModal from "../components/LoginPromptModal";
 import Modal from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { CATEGORY_IMAGES } from "../images";
 import type { AddOn, BookedRange, Booking, PaymentMethod, Station } from "../types";
 import {
   CATEGORY_LABELS,
@@ -25,6 +26,8 @@ const START_HOURS = Array.from(
   { length: CLOSING_HOUR - OPENING_HOUR },
   (_, i) => OPENING_HOUR + i,
 );
+
+const STEPS = ["Date & time", "Duration & players", "Add-ons", "Payment", "Summary"];
 
 function overlaps(start: Date, end: Date, booked: BookedRange[]): boolean {
   return booked.some((range) => start < new Date(range.endAt) && new Date(range.startAt) < end);
@@ -59,6 +62,9 @@ export default function BookingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const [step, setStep] = useState(0);
+  const [maxStepReached, setMaxStepReached] = useState(0);
+  const [stepHint, setStepHint] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!stationId) return;
@@ -154,6 +160,37 @@ export default function BookingPage() {
     };
   }, [station, duration, addOnCatalogue, quantities]);
 
+  function goToStep(next: number) {
+    if (next > 0 && startHour === null) {
+      setStep(0);
+      setStepHint("Choose a start time first.");
+      return;
+    }
+    setStepHint(null);
+    setStep(next);
+    setMaxStepReached((m) => Math.max(m, next));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goNext() {
+    if (step === 0 && startHour === null) {
+      setStepHint("Choose a start time to continue.");
+      return;
+    }
+    if (step === 1 && startHour === null) {
+      setStep(0);
+      setStepHint("That start time does not fit the duration. Pick another time.");
+      return;
+    }
+    goToStep(Math.min(step + 1, STEPS.length - 1));
+  }
+
+  function goBack() {
+    setStepHint(null);
+    setStep((s) => Math.max(0, s - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function handleConfirm() {
     if (!station) return;
     if (!user) {
@@ -189,6 +226,7 @@ export default function BookingPage() {
           .catch(() => ({ booked }));
         setBooked(ranges);
         setStartHour(null);
+        setStep(0);
       }
     } finally {
       setSubmitting(false);
@@ -207,238 +245,366 @@ export default function BookingPage() {
     );
   }
 
+  const selectedAddOns = addOnCatalogue.filter((a) => (quantities[a.key] ?? 0) > 0);
+  const isLastStep = step === STEPS.length - 1;
+
   return (
-    <section className="container section booking-page">
-      <Link to="/" className="back-link">
-        ← All stations
-      </Link>
-      <div className="booking-layout">
-        <div className="booking-main">
-          <p className="station-category">{CATEGORY_LABELS[station.category]}</p>
-          <h1>{station.name}</h1>
-          {station.description && <p className="muted">{station.description}</p>}
-          <p className="muted">
-            {money(station.pricePerHour)}/hr · up to {station.maxPlayers}{" "}
-            {station.maxPlayers === 1 ? "player" : "players"} · open 09:00–22:00
-          </p>
+    <section className="booking-wizard">
+      <aside className="booking-sidebar">
+        <Link to="/" className="booking-wordmark">
+          pixel<span className="booking-wordmark-dot">·</span>arena
+        </Link>
+        <Link to="/" className="booking-back-link">
+          ← All stations
+        </Link>
 
-          <h2 className="step-title">1. Choose a day</h2>
-          <div className="day-row">
-            {days.map((day) => (
-              <button
-                key={toDateKey(day)}
-                type="button"
-                className={`day-chip${toDateKey(day) === toDateKey(selectedDay) ? " active" : ""}`}
-                onClick={() => chooseDay(day)}
-              >
-                <span>{formatDay(day)}</span>
-                <strong>{day.getDate()}</strong>
-                <span>{day.toLocaleDateString("en-GB", { month: "short" })}</span>
-              </button>
-            ))}
-          </div>
-
-          <h2 className="step-title">2. Start time</h2>
-          {availabilityLoading ? (
-            <Spinner label="Checking availability…" />
-          ) : (
-            <div className="slot-grid">
-              {START_HOURS.map((hour) => {
-                const disabled = slotDisabled(hour, duration);
-                return (
-                  <button
-                    key={hour}
-                    type="button"
-                    disabled={disabled}
-                    className={`slot-chip${startHour === hour ? " active" : ""}`}
-                    onClick={() => setStartHour(hour)}
-                  >
-                    {hourLabel(hour)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <p className="hint">Greyed-out times are booked, already passed, or too close to closing.</p>
-
-          <h2 className="step-title">3. Duration</h2>
-          <div className="chip-row">
-            {[1, 2, 3, 4, 5, 6].map((hours) => (
-              <button
-                key={hours}
-                type="button"
-                className={`filter-chip${duration === hours ? " active" : ""}`}
-                onClick={() => chooseDuration(hours)}
-              >
-                {hours} hr{hours > 1 ? "s" : ""}
-                {hours >= 3 ? " · 10% off" : ""}
-              </button>
-            ))}
-          </div>
-
-          <h2 className="step-title">4. Players</h2>
-          <div className="stepper">
-            <button
-              type="button"
-              aria-label="One fewer player"
-              disabled={players <= 1}
-              onClick={() => setPlayers((p) => Math.max(1, p - 1))}
-            >
-              <Minus size={16} aria-hidden />
-            </button>
-            <span>
-              <Users size={16} aria-hidden /> {players}
-            </span>
-            <button
-              type="button"
-              aria-label="One more player"
-              disabled={players >= station.maxPlayers}
-              onClick={() => setPlayers((p) => Math.min(station.maxPlayers, p + 1))}
-            >
-              <Plus size={16} aria-hidden />
-            </button>
-            <small>Max {station.maxPlayers} for this station</small>
-          </div>
-
-          <h2 className="step-title">5. Add-ons</h2>
-          <div className="addon-list">
-            {addOnCatalogue.map((addOn) => {
-              const quantity = quantities[addOn.key] ?? 0;
-              return (
-                <div key={addOn.key} className="addon-row">
-                  <div>
-                    <strong>{addOn.name}</strong>
-                    <span>{money(addOn.price)} each</span>
-                  </div>
-                  <div className="stepper stepper-small">
-                    <button
-                      type="button"
-                      aria-label={`Remove one ${addOn.name}`}
-                      disabled={quantity <= 0}
-                      onClick={() =>
-                        setQuantities((q) => ({ ...q, [addOn.key]: Math.max(0, quantity - 1) }))
-                      }
-                    >
-                      <Minus size={14} aria-hidden />
-                    </button>
-                    <span>{quantity}</span>
-                    <button
-                      type="button"
-                      aria-label={`Add one ${addOn.name}`}
-                      disabled={quantity >= 10}
-                      onClick={() =>
-                        setQuantities((q) => ({ ...q, [addOn.key]: Math.min(10, quantity + 1) }))
-                      }
-                    >
-                      <Plus size={14} aria-hidden />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <h2 className="step-title">6. Payment</h2>
-          <div className="payment-options">
-            <label className={`payment-option${paymentMethod === "pay_at_desk" ? " active" : ""}`}>
-              <input
-                type="radio"
-                name="paymentMethod"
-                checked={paymentMethod === "pay_at_desk"}
-                onChange={() => setPaymentMethod("pay_at_desk")}
-              />
-              <span>
-                <strong>Pay at desk</strong>
-                <small>Pay when you check in with your booking code.</small>
-              </span>
-            </label>
-            <label className={`payment-option${paymentMethod === "mobile_money" ? " active" : ""}`}>
-              <input
-                type="radio"
-                name="paymentMethod"
-                checked={paymentMethod === "mobile_money"}
-                onChange={() => setPaymentMethod("mobile_money")}
-              />
-              <span>
-                <strong>Mobile Money</strong>
-                <small>We will confirm payment details at check-in.</small>
-              </span>
-            </label>
+        <div className="booking-station-card">
+          <img
+            src={CATEGORY_IMAGES[station.category]}
+            alt=""
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+          <div className="booking-station-meta">
+            <p className="station-category">{CATEGORY_LABELS[station.category]}</p>
+            <h2>{station.name}</h2>
+            <p>
+              {money(station.pricePerHour)}/hr · up to {station.maxPlayers}{" "}
+              {station.maxPlayers === 1 ? "player" : "players"}
+            </p>
+            <p>Open 09:00–22:00</p>
           </div>
         </div>
 
-        <aside className="summary-card">
-          <h2>Booking summary</h2>
-          <dl>
-            <div>
-              <dt>Station</dt>
-              <dd>{station.name}</dd>
+        <h1 className="booking-sidebar-title">Book your session</h1>
+
+        <ol className="booking-roadmap" aria-label="Booking progress">
+          {STEPS.map((label, i) => {
+            const state = i < step ? "done" : i === step ? "current" : "todo";
+            const clickable = i <= maxStepReached && i !== step;
+            return (
+              <li key={label} className={`booking-roadmap-item ${state}`}>
+                <button
+                  type="button"
+                  disabled={!clickable}
+                  onClick={() => goToStep(i)}
+                  aria-current={i === step ? "step" : undefined}
+                >
+                  <span className="booking-roadmap-circle">
+                    {i < step ? <Check size={16} aria-hidden /> : i + 1}
+                  </span>
+                  <span className="booking-roadmap-label">{label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="booking-sidebar-total">
+          <span>Total so far</span>
+          <strong>{money(pricing.total)}</strong>
+        </div>
+      </aside>
+
+      <div className="booking-panel">
+        {step === 0 && (
+          <div className="booking-step">
+            <p className="booking-section-label">Choose a day</p>
+            <div className="day-row booking-day-row">
+              {days.map((day) => (
+                <button
+                  key={toDateKey(day)}
+                  type="button"
+                  className={`day-chip${toDateKey(day) === toDateKey(selectedDay) ? " active" : ""}`}
+                  onClick={() => chooseDay(day)}
+                >
+                  <span>{formatDay(day)}</span>
+                  <strong>{day.getDate()}</strong>
+                  <span>{day.toLocaleDateString("en-GB", { month: "short" })}</span>
+                </button>
+              ))}
             </div>
-            <div>
-              <dt>Date</dt>
-              <dd>{formatDate(selectedDay)}</dd>
+
+            <p className="booking-section-label">Start time</p>
+            {availabilityLoading ? (
+              <Spinner label="Checking availability…" />
+            ) : (
+              <div className="slot-grid booking-slot-grid">
+                {START_HOURS.map((hour) => {
+                  const disabled = slotDisabled(hour, duration);
+                  return (
+                    <button
+                      key={hour}
+                      type="button"
+                      disabled={disabled}
+                      className={`slot-chip${startHour === hour ? " active" : ""}`}
+                      onClick={() => {
+                        setStartHour(hour);
+                        setStepHint(null);
+                      }}
+                    >
+                      {hourLabel(hour)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="hint">
+              Greyed-out times are booked, already passed, or too close to closing.
+            </p>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="booking-step">
+            <p className="booking-section-label">Duration</p>
+            <div className="chip-row booking-duration-row">
+              {[1, 2, 3, 4, 5, 6].map((hours) => (
+                <button
+                  key={hours}
+                  type="button"
+                  className={`filter-chip booking-duration-chip${duration === hours ? " active" : ""}`}
+                  onClick={() => chooseDuration(hours)}
+                >
+                  {hours} hr{hours > 1 ? "s" : ""}
+                  {hours >= 3 ? " · 10% off" : ""}
+                </button>
+              ))}
             </div>
-            <div>
-              <dt>Time</dt>
-              <dd>
-                {startHour === null
-                  ? "Choose a start time"
-                  : `${hourLabel(startHour)} – ${hourLabel(startHour + duration)}`}
-              </dd>
+            {startHour !== null && (
+              <p className="hint">
+                {formatDate(selectedDay)} · {hourLabel(startHour)} –{" "}
+                {hourLabel(startHour + duration)}
+              </p>
+            )}
+
+            <p className="booking-section-label">Players</p>
+            <div className="stepper booking-players-stepper">
+              <button
+                type="button"
+                aria-label="One fewer player"
+                disabled={players <= 1}
+                onClick={() => setPlayers((p) => Math.max(1, p - 1))}
+              >
+                <Minus size={16} aria-hidden />
+              </button>
+              <span>
+                <Users size={16} aria-hidden /> {players}
+              </span>
+              <button
+                type="button"
+                aria-label="One more player"
+                disabled={players >= station.maxPlayers}
+                onClick={() => setPlayers((p) => Math.min(station.maxPlayers, p + 1))}
+              >
+                <Plus size={16} aria-hidden />
+              </button>
+              <small>Max {station.maxPlayers} for this station</small>
             </div>
-            <div>
-              <dt>Players</dt>
-              <dd>{players}</dd>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="booking-step">
+            <p className="booking-section-label">Add-ons (optional)</p>
+            <div className="addon-list booking-addon-grid">
+              {addOnCatalogue.map((addOn) => {
+                const quantity = quantities[addOn.key] ?? 0;
+                return (
+                  <div key={addOn.key} className="addon-row">
+                    <div>
+                      <strong>{addOn.name}</strong>
+                      <span>{money(addOn.price)} each</span>
+                    </div>
+                    <div className="stepper stepper-small">
+                      <button
+                        type="button"
+                        aria-label={`Remove one ${addOn.name}`}
+                        disabled={quantity <= 0}
+                        onClick={() =>
+                          setQuantities((q) => ({
+                            ...q,
+                            [addOn.key]: Math.max(0, quantity - 1),
+                          }))
+                        }
+                      >
+                        <Minus size={14} aria-hidden />
+                      </button>
+                      <span>{quantity}</span>
+                      <button
+                        type="button"
+                        aria-label={`Add one ${addOn.name}`}
+                        disabled={quantity >= 10}
+                        onClick={() =>
+                          setQuantities((q) => ({
+                            ...q,
+                            [addOn.key]: Math.min(10, quantity + 1),
+                          }))
+                        }
+                      >
+                        <Plus size={14} aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div>
-              <dt>
-                {money(station.pricePerHour)} × {duration} hr{duration > 1 ? "s" : ""}
-              </dt>
-              <dd>{money(pricing.stationCost)}</dd>
+            {addOnCatalogue.length === 0 && (
+              <p className="hint">No add-ons available right now — you can continue.</p>
+            )}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="booking-step">
+            <p className="booking-section-label">Payment method</p>
+            <div className="payment-options booking-payment-grid">
+              <label
+                className={`payment-option${paymentMethod === "pay_at_desk" ? " active" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === "pay_at_desk"}
+                  onChange={() => setPaymentMethod("pay_at_desk")}
+                />
+                <span>
+                  <strong>Pay at desk</strong>
+                  <small>Pay when you check in with your booking code.</small>
+                </span>
+              </label>
+              <label
+                className={`payment-option${paymentMethod === "mobile_money" ? " active" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === "mobile_money"}
+                  onChange={() => setPaymentMethod("mobile_money")}
+                />
+                <span>
+                  <strong>Mobile Money</strong>
+                  <small>We will confirm payment details at check-in.</small>
+                </span>
+              </label>
             </div>
-            {pricing.addOnsTotal > 0 && (
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="booking-step">
+            <p className="booking-section-label">Summary</p>
+            <dl className="booking-summary">
               <div>
-                <dt>Add-ons</dt>
-                <dd>{money(pricing.addOnsTotal)}</dd>
+                <dt>Station</dt>
+                <dd>
+                  {station.name} · {CATEGORY_LABELS[station.category]}
+                </dd>
               </div>
-            )}
-            {pricing.discount > 0 && (
-              <div className="summary-discount">
-                <dt>3+ hour discount (10%)</dt>
-                <dd>−{money(pricing.discount)}</dd>
+              <div>
+                <dt>Date</dt>
+                <dd>{formatDate(selectedDay)}</dd>
               </div>
+              <div>
+                <dt>Time</dt>
+                <dd>
+                  {startHour === null
+                    ? "Choose a start time"
+                    : `${hourLabel(startHour)} – ${hourLabel(startHour + duration)} (${duration} hr${duration > 1 ? "s" : ""})`}
+                </dd>
+              </div>
+              <div>
+                <dt>Players</dt>
+                <dd>{players}</dd>
+              </div>
+              <div>
+                <dt>Payment</dt>
+                <dd>{paymentMethod === "mobile_money" ? "Mobile Money" : "Pay at desk"}</dd>
+              </div>
+              <div>
+                <dt>
+                  {money(station.pricePerHour)} × {duration} hr{duration > 1 ? "s" : ""}
+                </dt>
+                <dd>{money(pricing.stationCost)}</dd>
+              </div>
+              {selectedAddOns.map((addOn) => (
+                <div key={addOn.key}>
+                  <dt>
+                    {addOn.name} × {quantities[addOn.key]}
+                  </dt>
+                  <dd>{money(addOn.price * (quantities[addOn.key] ?? 0))}</dd>
+                </div>
+              ))}
+              {pricing.discount > 0 && (
+                <div className="summary-discount">
+                  <dt>3+ hour discount (10%)</dt>
+                  <dd>−{money(pricing.discount)}</dd>
+                </div>
+              )}
+              <div className="summary-total">
+                <dt>Total</dt>
+                <dd>{money(pricing.total)}</dd>
+              </div>
+            </dl>
+            {!user && (
+              <p className="hint">You will be asked to log in before confirming.</p>
             )}
-            <div className="summary-total">
-              <dt>Total</dt>
-              <dd>{money(pricing.total)}</dd>
-            </div>
-          </dl>
-          <button
-            type="button"
-            className="btn btn-primary btn-block"
-            disabled={submitting || startHour === null}
-            onClick={() => void handleConfirm()}
-          >
-            {submitting ? <Loader2 className="spin" size={18} aria-hidden /> : null}
-            {submitting ? "Confirming…" : "Confirm booking"}
-          </button>
-          {startHour === null && <p className="hint">Choose a start time to continue.</p>}
-        </aside>
+          </div>
+        )}
+
+        {stepHint && <p className="booking-step-hint">{stepHint}</p>}
+
+        <div className="booking-nav">
+          {step > 0 ? (
+            <button type="button" className="btn btn-ghost booking-nav-back" onClick={goBack}>
+              <ArrowLeft size={16} aria-hidden /> Back
+            </button>
+          ) : (
+            <span />
+          )}
+          {isLastStep ? (
+            <button
+              type="button"
+              className="btn btn-primary booking-nav-next"
+              disabled={submitting || startHour === null}
+              onClick={() => void handleConfirm()}
+            >
+              {submitting ? <Loader2 className="spin" size={18} aria-hidden /> : null}
+              {submitting ? "Confirming…" : "Confirm booking"}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary booking-nav-next" onClick={goNext}>
+              Next <ArrowRight size={16} aria-hidden />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mobile-booking-bar">
+        {step > 0 && (
+          <button type="button" className="btn btn-ghost booking-mobile-back" onClick={goBack}>
+            Back
+          </button>
+        )}
         <div>
           <span>Total</span>
           <strong>{money(pricing.total)}</strong>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={submitting || startHour === null}
-          onClick={() => void handleConfirm()}
-        >
-          {submitting ? "Confirming…" : "Confirm booking"}
-        </button>
+        {isLastStep ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={submitting || startHour === null}
+            onClick={() => void handleConfirm()}
+          >
+            {submitting ? "Confirming…" : "Confirm booking"}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={goNext}>
+            Next
+          </button>
+        )}
       </div>
 
       {showLoginPrompt && (
@@ -454,9 +620,7 @@ export default function BookingPage() {
             <span className="modal-icon">
               <CheckCircle2 size={28} aria-hidden />
             </span>
-            <p>
-              Show this code at the desk when you arrive:
-            </p>
+            <p>Show this code at the desk when you arrive:</p>
             <p className="booking-code">{confirmed.code}</p>
             <dl className="confirm-details">
               <div>

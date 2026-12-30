@@ -1899,3 +1899,209 @@ input {
   .auth-password-row { grid-template-columns: 1fr; gap: 0; }
   .auth-split-form .field input { padding: 0.65rem 0.8rem; }
 }
+
+/* ===== Booking wizard (DNB-style roadmap, Pixel Arena colours) ===== */
+.booking-wizard {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: calc(100dvh - 65px);
+  align-items: stretch;
+}
+.booking-sidebar {
+  background: #0e140e;
+  border-right: 1px solid var(--border);
+  padding: 2rem 2rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+}
+.booking-wordmark {
+  font-family: "Poppins", sans-serif;
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: #fff;
+}
+.booking-wordmark:hover { text-decoration: none; }
+.booking-wordmark-dot { color: var(--lime); }
+.booking-back-link { margin-top: 0.9rem; font-weight: 600; font-size: 0.92rem; }
+.booking-station-card {
+  margin-top: 1.6rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.booking-station-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+  background: linear-gradient(135deg, #1c2a1a, #0e140e);
+}
+.booking-station-meta { padding: 1rem 1.1rem 1.1rem; }
+.booking-station-meta h2 { font-size: 1.25rem; margin: 0.15rem 0 0.35rem; }
+.booking-station-meta p { margin: 0.15rem 0; color: var(--muted); font-size: 0.9rem; }
+.booking-station-meta .station-category { color: var(--lime); }
+.booking-sidebar-title { font-size: 1.6rem; margin: 2rem 0 1.4rem; }
+.booking-roadmap { list-style: none; margin: 0; padding: 0; }
+.booking-roadmap-item { position: relative; }
+.booking-roadmap-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 38px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--border);
+}
+.booking-roadmap-item.done:not(:last-child)::before { background: var(--lime); }
+.booking-roadmap-item button {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0.45rem 0;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+}
+.booking-roadmap-item button:not(:disabled) { cursor: pointer; }
+.booking-roadmap-item button:not(:disabled):hover .booking-roadmap-label { color: var(--lime); }
+.booking-roadmap-circle {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  position: relative;
+  z-index: 1;
+}
+.booking-roadmap-item.current .booking-roadmap-circle {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--lime-dark);
+}
+.booking-roadmap-item.done .booking-roadmap-circle {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--lime-dark);
+}
+.booking-roadmap-label { font-weight: 600; }
+.booking-roadmap-item.current .booking-roadmap-label { color: var(--text); }
+.booking-roadmap-item.done .booking-roadmap-label { color: var(--text); }
+.booking-sidebar-total {
+  margin-top: auto;
+  padding-top: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+.booking-sidebar-total strong {
+  font-family: "Poppins", sans-serif;
+  font-size: 1.4rem;
+  color: var(--lime);
+}
+.booking-panel {
+  padding: clamp(1.6rem, 3.5vw, 3.2rem) clamp(1.2rem, 4vw, 4rem) 3rem;
+  display: flex;
+  flex-direction: column;
+}
+.booking-section-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 2rem 0 0.9rem;
+}
+.booking-step > .booking-section-label:first-child { margin-top: 0.4rem; }
+.booking-day-row { gap: 0.7rem; }
+.booking-day-row .day-chip { padding: 1rem 0.2rem; border-radius: 12px; }
+.booking-slot-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.7rem; }
+.booking-slot-grid .slot-chip { padding: 0.85rem 0.3rem; border-radius: 11px; }
+.booking-duration-row { flex-wrap: wrap; }
+.booking-duration-chip { padding: 0.75rem 1.4rem; font-size: 1rem; }
+.booking-players-stepper button { width: 44px; height: 44px; }
+.booking-players-stepper > span { font-size: 1.15rem; min-width: 3rem; }
+.booking-addon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.8rem;
+}
+.booking-payment-grid { max-width: 900px; }
+.booking-payment-grid .payment-option { padding: 1.2rem; border-radius: 12px; }
+.booking-summary {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 900px;
+}
+.booking-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.booking-summary dt { color: var(--muted); }
+.booking-summary dd { margin: 0; font-weight: 600; text-align: right; }
+.booking-summary .summary-total { border-bottom: none; font-size: 1.25rem; }
+.booking-summary .summary-total dd { color: var(--lime); font-family: "Poppins", sans-serif; }
+.booking-step-hint { color: var(--amber); font-weight: 600; margin: 1.4rem 0 0; }
+.booking-nav {
+  margin-top: auto;
+  padding-top: 2.2rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.booking-nav-next { border-radius: 999px; padding: 0.85rem 2.2rem; font-size: 1rem; }
+.booking-nav-back { border-radius: 999px; }
+@media (max-width: 900px) {
+  .booking-wizard { grid-template-columns: 1fr; min-height: 0; }
+  .booking-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 1.2rem 1.4rem;
+  }
+  .booking-station-card { display: flex; margin-top: 1.1rem; }
+  .booking-station-card img { width: 110px; height: auto; min-height: 96px; }
+  .booking-sidebar-title { display: none; }
+  .booking-roadmap {
+    display: flex;
+    margin-top: 1.3rem;
+  }
+  .booking-roadmap-item { flex: 1; }
+  .booking-roadmap-item:not(:last-child)::before {
+    left: 34px;
+    right: -4px;
+    top: 16px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+  .booking-roadmap-item button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0;
+  }
+  .booking-roadmap-label { font-size: 0.68rem; line-height: 1.25; }
+  .booking-sidebar-total { display: none; }
+  .booking-panel { padding-bottom: 7rem; }
+  .booking-nav { display: none; }
+  .booking-mobile-back { padding: 0.6rem 0.9rem; }
+}
