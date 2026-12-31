@@ -23,6 +23,21 @@ declare global {
   }
 }
 
+/**
+ * Cookie attributes, shared by set + clear (they must match or the browser
+ * won't clear it). Production is split-site (Vercel frontend, Render backend),
+ * so the cookie must be SameSite=None + Secure to be sent cross-site; locally
+ * frontend/backend are same-site, so Lax works over plain http.
+ */
+function authCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? ("none" as const) : ("lax" as const),
+    path: "/",
+  };
+}
+
 export function issueAuthCookie(res: Response, user: AuthUser): void {
   const token = jwt.sign(
     { sub: user.id, role: user.role },
@@ -30,16 +45,13 @@ export function issueAuthCookie(res: Response, user: AuthUser): void {
     { expiresIn: TOKEN_TTL },
   );
   res.cookie(AUTH_COOKIE, token, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
+    ...authCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 }
 
 export function clearAuthCookie(res: Response): void {
-  res.clearCookie(AUTH_COOKIE, { httpOnly: true, sameSite: "lax", path: "/" });
+  res.clearCookie(AUTH_COOKIE, authCookieOptions());
 }
 
 /**

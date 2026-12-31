@@ -17,9 +17,18 @@ const stationSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
-/** GET /api/stations — public list. Admins may pass ?includeInactive=true. */
+/**
+ * GET /api/stations — public list of active stations.
+ * ?includeInactive=true also returns offline stations and is admin-only.
+ */
 router.get(
   "/",
+  (req, res, next) => {
+    if (req.query.includeInactive !== "true") return next();
+    return requireAuth(req, res, (err?: unknown) =>
+      err ? next(err) : requireRole("admin")(req, res, next),
+    );
+  },
   asyncHandler(async (req, res) => {
     const includeInactive = req.query.includeInactive === "true";
     const filter = includeInactive ? {} : { isActive: true };

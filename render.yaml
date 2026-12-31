@@ -1,0 +1,31 @@
+# Render Blueprint for the Pixel Arena backend.
+# In the Render dashboard: New > Blueprint > connect this repo.
+# The frontend deploys separately on Vercel (root directory: frontend).
+services:
+  - type: web
+    name: pixel-arena-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    # --include=dev: NODE_ENV=production would otherwise skip devDependencies,
+    # and the build needs TypeScript from there.
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render generates a random 256-bit secret on first deploy.
+      - key: JWT_SECRET
+        generateValue: true
+      # Filled in by hand in the Render dashboard (never committed):
+      #   MONGODB_URI = Atlas connection string ending in /pixel-arena
+      #   CLIENT_URL  = deployed frontend origin, e.g.
+      #                 https://pixel-arena.vercel.app,http://localhost:5173
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      # ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD are only read by
+      # `npm run seed`. The production database is already seeded, so they
+      # are not needed on Render.
